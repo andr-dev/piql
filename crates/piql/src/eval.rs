@@ -343,7 +343,9 @@ fn eval_pl_function(name: &str, args: &[CoreArg], ctx: &EvalContext) -> Result<V
             if col_names.len() == 1 {
                 Ok(Value::Expr(col(&col_names[0])))
             } else {
-                Ok(Value::Expr(cols(col_names)))
+                Ok(Value::Expr(polars::prelude::Expr::Selector(cols(
+                    col_names,
+                ))))
             }
         }
         "lit" => {
@@ -400,12 +402,11 @@ fn eval_df_method(
         }
         "drop" => {
             let col_names = collect_string_args(args)?;
-            Ok(Value::DataFrame(df.drop(col_names), source))
+            Ok(Value::DataFrame(df.drop(cols(col_names)), source))
         }
         "explode" => {
             let col_names = collect_string_args(args)?;
-            let col_exprs: Vec<_> = col_names.iter().map(col).collect();
-            Ok(Value::DataFrame(df.explode(col_exprs), source))
+            Ok(Value::DataFrame(df.explode(cols(col_names)), source))
         }
         "drop_nulls" => Ok(Value::DataFrame(df.drop_nulls(None), source)),
         "reverse" => Ok(Value::DataFrame(df.reverse(), source)),
@@ -623,7 +624,7 @@ fn eval_expr_method(
             let high = eval_to_expr(get_positional_arg(args, 1, "is_between")?, ctx)?;
             Ok(Value::Expr(e.is_between(low, high, ClosedInterval::Both)))
         }
-        "diff" => Ok(Value::Expr(e.diff(1, NullBehavior::Ignore))),
+        "diff" => Ok(Value::Expr(e.diff(lit(1), NullBehavior::Ignore))),
         "shift" => {
             let n = get_int_arg(args, 0, "shift")?;
             Ok(Value::Expr(e.shift(lit(n))))
@@ -661,7 +662,7 @@ fn eval_expr_method(
         "abs" => Ok(Value::Expr(e.abs())),
         "round" => {
             let decimals = get_int_arg(args, 0, "round")? as u32;
-            Ok(Value::Expr(e.round(decimals)))
+            Ok(Value::Expr(e.round(decimals, RoundMode::default())))
         }
         "len" => Ok(Value::Expr(e.len())),
         "n_unique" => Ok(Value::Expr(e.n_unique())),

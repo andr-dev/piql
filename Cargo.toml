@@ -6,7 +6,7 @@ members = ["crates/*"]
 edition = "2024"
 
 [workspace.dependencies]
-polars = { version = "0.46", features = [
+polars = { version = "0.50", features = [
     "lazy",
     "strings",
     "temporal",
@@ -23,6 +23,7 @@ polars = { version = "0.46", features = [
     "parquet",
     "csv",
     "ipc_streaming",
+    "timezones"
 ] }
 thiserror = "2"
 log = "0.4"
